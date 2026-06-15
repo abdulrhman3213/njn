@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Control Dashboard</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4caf50">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e2f;
+            --text-color: #e0e0e0;
+            --primary-color: #4caf50;
+            --danger-color: #f44336;
+            --accent-color: #2196f3;
+            --custom-color: #9c27b0;
+            --border-radius: 8px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background-color: var(--surface-color);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        h1, h2, h3 { margin-top: 0; color: #fff; }
+
+        /* Header / Clock */
+        .header { text-align: center; }
+        .clock { font-size: 2rem; font-weight: bold; color: var(--accent-color); }
+        .date { font-size: 1.2rem; color: #aaa; }
+
+        /* Forms & Inputs */
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        select, input[type="number"], input[type="text"] {
+            width: 100%; padding: 10px; margin-bottom: 15px;
+            background-color: #2c2c3e; border: 1px solid #444;
+            color: #fff; border-radius: 4px; box-sizing: border-box;
+        }
+        select:focus, input:focus { outline: none; border-color: var(--primary-color); }
+
+        /* Buttons */
+        .btn-group { display: flex; gap: 10px; }
+        button {
+            flex: 1; padding: 10px 15px; border: none; border-radius: 4px;
+            font-size: 1rem; font-weight: bold; cursor: pointer; transition: background 0.3s;
+        }
+        .btn-start { background-color: var(--primary-color); color: #fff; }
+        .btn-start:hover { background-color: #45a049; }
+        .btn-stop { background-color: var(--danger-color); color: #fff; }
+        .btn-stop:hover { background-color: #d32f2f; }
+        .btn-add { background-color: var(--accent-color); color: #fff; }
+        .btn-add:hover { background-color: #1976d2; }
+        .btn-custom { background-color: var(--custom-color); color: #fff; }
+        .btn-custom:hover { background-color: #7b1fa2; }
+
+        /* Timer Display */
+        .timer-display {
+            font-size: 3rem; text-align: center; margin: 20px 0;
+            font-family: monospace; color: var(--primary-color);
+        }
+
+        /* Report Table */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #333; }
+        th { background-color: #2c2c3e; }
+        tr:hover { background-color: #2a2a3c; }
+
+        /* History & Stats */
+        .grand-total {
+            font-size: 2.5rem; text-align: center; color: var(--accent-color);
+            margin: 10px 0 20px 0; font-weight: bold;
+        }
+        .history-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px; margin-top: 15px;
+        }
+        .history-card {
+            background-color: #2c2c3e; padding: 15px; border-radius: var(--border-radius);
+            text-align: center; border: 1px solid #444; transition: transform 0.2s;
+        }
+        .history-card:hover { transform: translateY(-3px); border-color: var(--accent-color); }
+        .history-date { font-size: 0.9rem; color: #aaa; margin-bottom: 5px; }
+        .history-total { font-size: 1.2rem; font-weight: bold; color: var(--primary-color); }
+
+        @media(min-width: 768px) {
+            .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card header">
+        <div class="date" id="current-date">Loading...</div>
+        <div class="clock" id="current-time">00:00:00</div>
+    </div>
+
+    <div class="card">
+        <h2>All-Time Mission Stats</h2>
+        <div class="grand-total" id="grand-total-display">0h 0m</div>
+        <h3>Daily Work Calendar</h3>
+        <div class="history-grid" id="history-grid">
+            </div>
+    </div>
+
+    <div class="grid-2">
+        <div class="card">
+            <h2>Work Block Timer</h2>
+            <label for="timer-category">Block Category</label>
+            <select id="timer-category">
+                <option value="USMLE">USMLE (1000+ hrs)</option>
+                <option value="UWorld">UWorld (~300+ hrs/pass)</option>
+                <option value="College">College (Ongoing)</option>
+                <option value="Anki">Anki (Daily routine)</option>
+                <option value="Medical Teaching Projects">Medical Teaching Projects (~50-100 hrs/project)</option>
+                <option value="Clinical Data Analysis">Clinical Data Analysis - SPSS/R/Python (~100-200 hrs)</option>
+                <option value="Medical Writing">Medical Writing (~50-100 hrs)</option>
+                <option value="US Healthcare System">US Healthcare System Basics (~20-40 hrs)</option>
+                <option value="Communication & Speaking">Communication & Public Speaking (~100 hrs)</option>
+                <option value="Personal Branding">Personal Branding & Networking (Ongoing)</option>
+                <option value="Research">Research (~200 hrs/project)</option>
+                <option value="Language Learning">Language Learning (~600+ hrs)</option>
+                <option value="Programming">Programming (~300+ hrs)</option>
+                <option value="Freelancing">Freelancing/Online Income (~100+ hrs to start)</option>
+                <option value="New Skills">New Skills (Variable)</option>
+                <option value="Recovery">Recovery (Daily maintenance)</option>
+                <option value="Islamic Studies">Islamic Studies (Lifelong)</option>
+                <option value="Quran">Quran (Lifelong)</option>
+            </select>
+
+            <label for="timer-minutes">Duration (Minutes)</label>
+            <input type="number" id="timer-minutes" min="1" value="25">
+
+            <div class="timer-display" id="timer-display">25:00</div>
+
+            <div class="btn-group">
+                <button class="btn-start" id="start-btn" onclick="startTimer()">Start</button>
+                <button class="btn-stop" id="stop-btn" onclick="stopTimer()" disabled>Stop</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Manual Time Entry</h2>
+            <label for="manual-category">Block Category</label>
+            <select id="manual-category">
+                <option value="USMLE">USMLE (1000+ hrs)</option>
+                <option value="UWorld">UWorld (~300+ hrs/pass)</option>
+                <option value="College">College (Ongoing)</option>
+                <option value="Anki">Anki (Daily routine)</option>
+                <option value="Medical Teaching Projects">Medical Teaching Projects (~50-100 hrs/project)</option>
+                <option value="Clinical Data Analysis">Clinical Data Analysis - SPSS/R/Python (~100-200 hrs)</option>
+                <option value="Medical Writing">Medical Writing (~50-100 hrs)</option>
+                <option value="US Healthcare System">US Healthcare System Basics (~20-40 hrs)</option>
+                <option value="Communication & Speaking">Communication & Public Speaking (~100 hrs)</option>
+                <option value="Personal Branding">Personal Branding & Networking (Ongoing)</option>
+                <option value="Research">Research (~200 hrs/project)</option>
+                <option value="Language Learning">Language Learning (~600+ hrs)</option>
+                <option value="Programming">Programming (~300+ hrs)</option>
+                <option value="Freelancing">Freelancing/Online Income (~100+ hrs to start)</option>
+                <option value="New Skills">New Skills (Variable)</option>
+                <option value="Recovery">Recovery (Daily maintenance)</option>
+                <option value="Islamic Studies">Islamic Studies (Lifelong)</option>
+                <option value="Quran">Quran (Lifelong)</option>
+            </select>
+
+            <label for="manual-minutes">Time Spent (Minutes)</label>
+            <input type="number" id="manual-minutes" min="1" placeholder="e.g., 60">
+
+            <button class="btn-add" style="width: 100%;" onclick="addManualTime()">Add Time to Report</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Add Custom Category</h2>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="new-category-name" placeholder="e.g., Gym, Surgery Rounds" style="margin-bottom: 0;">
+            <button class="btn-custom" onclick="addNewCategory()">Add Category</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Today's Detailed Report</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Time Logged Today</th>
+                </tr>
+            </thead>
+            <tbody id="report-body">
+                </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // 1. Live Clock & Calendar Logic
+    function updateClock() {
+        const now = new Date();
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('current-date').textContent = now.toLocaleDateString('en-US', options);
+        document.getElementById('current-time').textContent = now.toLocaleTimeString('en-US', { hour12: true });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 2. Local Storage & Data State setup
+    const defaultCategories = [
+        "USMLE", "UWorld", "College", "Anki", "Medical Teaching Projects", 
+        "Clinical Data Analysis", "Medical Writing", "US Healthcare System", 
+        "Communication & Speaking", "Personal Branding", "Research", 
+        "Language Learning", "Programming", "Freelancing", "New Skills", 
+        "Recovery", "Islamic Studies", "Quran"
+    ];
+
+    // Get today's local date string (e.g., "2026-06-15")
+    const getTodayKey = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const todayKey = getTodayKey();
+
+    // Load from Local Storage
+    let allLogs = JSON.parse(localStorage.getItem('missionControlLogs')) || {};
+
+    // Initialize today if it doesn't exist
+    if (!allLogs[todayKey]) {
+        allLogs[todayKey] = {};
+        defaultCategories.forEach(cat => allLogs[todayKey][cat] = 0);
+    }
+    
+    // Ensure existing days have all new default categories if we update the app
+    defaultCategories.forEach(cat => {
+        if (allLogs[todayKey][cat] === undefined) {
+            allLogs[todayKey][cat] = 0;
+        }
+    });
+
+    let timeData = allLogs[todayKey]; // Active reference to today's data
+
+    // 3. Save & Render Functions
+    function saveData() {
+        allLogs[todayKey] = timeData;
+        localStorage.setItem('missionControlLogs', JSON.stringify(allLogs));
+        renderReport();
+        renderHistory();
+    }
+
+    function renderReport() {
+        const tbody = document.getElementById('report-body');
+        tbody.innerHTML = '';
+        for (const [category, minutes] of Object.entries(timeData)) {
+            if (minutes > 0 || defaultCategories.includes(category)) { // Hide unused custom ones to save space, show all defaults
+                const hours = Math.floor(minutes / 60);
+                const mins = minutes % 60;
+                const timeString = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${category}</td><td>${timeString}</td>`;
+                tbody.appendChild(tr);
+            }
+        }
+        
+        // Restore custom categories into dropdowns if they exist in today's data but not default
+        const timerSelect = document.getElementById('timer-category');
+        const manualSelect = document.getElementById('manual-category');
+        
+        for (const category of Object.keys(timeData)) {
+            if (!defaultCategories.includes(category)) {
+                // Check if already in dropdown
+                let exists = false;
+                for (let i = 0; i < timerSelect.options.length; i++) {
+                    if (timerSelect.options[i].value === category) exists = true;
+                }
+                if (!exists) {
+                    const opt1 = document.createElement('option');
+                    opt1.value = category; opt1.textContent = `${category} (Custom)`;
+                    timerSelect.appendChild(opt1);
+                    
+                    const opt2 = document.createElement('option');
+                    opt2.value = category; opt2.textContent = `${category} (Custom)`;
+                    manualSelect.appendChild(opt2);
+                }
+            }
+        }
+    }
+
+    function renderHistory() {
+        const historyContainer = document.getElementById('history-grid');
+        const grandTotalDisplay = document.getElementById('grand-total-display');
+        historyContainer.innerHTML = '';
+
+        let grandTotalMinutes = 0;
+
+        // Sort dates from newest to oldest
+        const sortedDates = Object.keys(allLogs).sort((a, b) => new Date(b) - new Date(a));
+
+        sortedDates.forEach(date => {
+            let dailyTotalMinutes = 0;
+            for (const mins of Object.values(allLogs[date])) {
+                dailyTotalMinutes += mins;
+            }
+            
+            grandTotalMinutes += dailyTotalMinutes;
+
+            const hours = Math.floor(dailyTotalMinutes / 60);
+            const mins = dailyTotalMinutes % 60;
+            
+            // Format date for display
+            const dateObj = new Date(date);
+            const displayDate = date === todayKey ? 'Today' : dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+            const card = document.createElement('div');
+            card.className = 'history-card';
+            card.innerHTML = `
+                <div class="history-date">${displayDate}</div>
+                <div class="history-total">${hours}h ${mins}m</div>
+            `;
+            historyContainer.appendChild(card);
+        });
+
+        // Update Grand Total
+        const totalHrs = Math.floor(grandTotalMinutes / 60);
+        const totalMins = grandTotalMinutes % 60;
+        grandTotalDisplay.textContent = `${totalHrs}h ${totalMins}m`;
+    }
+
+    // Initial Renders
+    renderReport();
+    renderHistory();
+
+    // 4. Input Functions
+    function addManualTime() {
+        const category = document.getElementById('manual-category').value;
+        const minutes = parseInt(document.getElementById('manual-minutes').value);
+        
+        if (!isNaN(minutes) && minutes > 0) {
+            timeData[category] = (timeData[category] || 0) + minutes;
+            saveData();
+            document.getElementById('manual-minutes').value = '';
+        }
+    }
+
+    function logTimerTime(category, minutes) {
+        timeData[category] = (timeData[category] || 0) + minutes;
+        saveData();
+    }
+
+    function addNewCategory() {
+        const inputField = document.getElementById('new-category-name');
+        const newCategory = inputField.value.trim();
+
+        if (newCategory === "") return;
+        if (timeData.hasOwnProperty(newCategory)) {
+            alert("This category already exists!");
+            return;
+        }
+
+        timeData[newCategory] = 0;
+        saveData(); // Will trigger dropdown updates via renderReport
+
+        document.getElementById('timer-category').value = newCategory;
+        document.getElementById('manual-category').value = newCategory;
+        inputField.value = '';
+    }
+
+    // 5. Timer Logic
+    let countdownInterval;
+    let secondsRemaining = 0;
+    let initialMinutes = 0;
+    let currentCategory = "";
+
+    const timerDisplay = document.getElementById('timer-display');
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+
+    function updateTimerDisplay() {
+        const mins = Math.floor(secondsRemaining / 60);
+        const secs = secondsRemaining % 60;
+        timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function playBeepSound() {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); 
+        gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+        oscillator.start();
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+        oscillator.stop(audioCtx.currentTime + 1.5);
+    }
+
+    function startTimer() {
+        const inputMinutes = parseInt(document.getElementById('timer-minutes').value);
+        currentCategory = document.getElementById('timer-category').value;
+
+        if (isNaN(inputMinutes) || inputMinutes <= 0) return;
+
+        initialMinutes = inputMinutes;
+        secondsRemaining = inputMinutes * 60;
+        updateTimerDisplay();
+
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        document.getElementById('timer-minutes').disabled = true;
+        document.getElementById('timer-category').disabled = true;
+
+        countdownInterval = setInterval(() => {
+            secondsRemaining--;
+            updateTimerDisplay();
+
+            if (secondsRemaining <= 0) {
+                clearInterval(countdownInterval);
+                playBeepSound();
+                logTimerTime(currentCategory, initialMinutes);
+                resetTimerUI();
+                alert(`Time is up! Logged ${initialMinutes} minutes for ${currentCategory}.`);
+            }
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(countdownInterval);
+        resetTimerUI();
+        timerDisplay.textContent = "Stopped";
+    }
+
+    function resetTimerUI() {
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        document.getElementById('timer-minutes').disabled = false;
+        document.getElementById('timer-category').disabled = false;
+    }
+
+    document.getElementById('timer-minutes').addEventListener('input', function() {
+        if(!startBtn.disabled) {
+            let val = parseInt(this.value);
+            if(isNaN(val) || val < 0) val = 0;
+            timerDisplay.textContent = `${val.toString().padStart(2, '0')}:00`;
+        }
+    });
+
+    document.getElementById('new-category-name').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') addNewCategory();
+    });
+</script>
+
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(registration => {
+                    console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                }, err => {
+                    console.log('ServiceWorker registration failed: ', err);
+                });
+        });
+    }
+</script>
+
+</body>
+</html>
